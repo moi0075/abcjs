@@ -64,7 +64,13 @@ module.exports.legalAccents = [
   'D.S.alcoda',
   'D.S.alfine',
   'editorial',
-  'courtesy'
+  'courtesy',
+  's1',
+  's2',
+  's3',
+  's4',
+  's5',
+  's6'
 ];
 
 module.exports.volumeDecorations = [

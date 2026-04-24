@@ -133,7 +133,7 @@ function noteToNumber(self, note, stringNumber, secondPosition, firstSize) {
 	return null;
 }
 
-function toNumber(self, note) {
+function toNumber(self, note, forcedString) {
 	if (note.isAltered || note.natural) {
 		var acc;
 		if (note.isFlat) {
@@ -149,6 +149,25 @@ function toNumber(self, note) {
 		} else if (note.natural)
 			acc = "="
 		self.measureAccidentals[note.name.toUpperCase()] = acc
+	}
+	if (forcedString !== undefined && forcedString !== null) {
+		// user numbering: 1 = highest-pitched string; stringPitches[length-1] is highest pitched
+		var forcedIndex = self.stringPitches.length - forcedString;
+		if (forcedIndex >= 0 && forcedIndex < self.stringPitches.length) {
+			var forcedFret = note.pitch + note.pitchAltered - self.stringPitches[forcedIndex];
+			if (note.quarter === '^') forcedFret -= 0.5;
+			else if (note.quarter === 'v') forcedFret += 0.5;
+			if (forcedFret >= 0) {
+				return {
+					num: Math.round(forcedFret),
+					str: forcedString - 1,
+					note: note
+				};
+			}
+			console.warn("abcjs tablature: !s" + forcedString + "! cannot place " + note.emit() + " (negative fret). Falling back to default string.");
+		} else {
+			console.warn("abcjs tablature: !s" + forcedString + "! is out of range for a " + self.stringPitches.length + "-string instrument. Falling back to default string.");
+		}
 	}
 	for (var i = self.stringPitches.length - 1; i >= 0; i--) {
 		if (note.pitch + note.pitchAltered >= self.stringPitches[i]) {
@@ -185,7 +204,18 @@ function invalidNumber(retNotes, note) {
 	retNotes.error = note.emit() + ': unexpected note for instrument';
 }
 
-StringPatterns.prototype.notesToNumber = function (notes, graces) {
+function extractForcedString(decoration) {
+	// !s1! .. !s6! forces a note onto a specific string (1 = highest-pitched).
+	// Chord forcing is not supported (decoration applies to whole element, not per note).
+	if (!decoration) return undefined;
+	for (var i = 0; i < decoration.length; i++) {
+		var m = /^s([1-6])$/.exec(decoration[i]);
+		if (m) return parseInt(m[1], 10);
+	}
+	return undefined;
+}
+
+StringPatterns.prototype.notesToNumber = function (notes, graces, decoration) {
 	var note;
 	var number;
 	var error = null;
@@ -201,7 +231,7 @@ StringPatterns.prototype.notesToNumber = function (notes, graces) {
 			if (!notes[0].endTie) {
 				note = new TabNote(notes[0].name, this.clefTranspose);
 				note.checkKeyAccidentals(this.accidentals, this.measureAccidentals)
-				number = toNumber(this, note);
+				number = toNumber(this, note, extractForcedString(decoration));
 				if (number) {
 					retNotes.push(number);
 				} else {

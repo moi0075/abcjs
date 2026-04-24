@@ -153,8 +153,8 @@ function graceInRest(absElem) {
 	return null;
 }
 
-function convertToNumber(plugin, pitches, graceNotes) {
-	var tabPos = plugin.semantics.notesToNumber(pitches, graceNotes);
+function convertToNumber(plugin, pitches, graceNotes, decoration) {
+	var tabPos = plugin.semantics.notesToNumber(pitches, graceNotes, decoration);
 	if (tabPos.error) {
 		plugin.setError(tabPos.error);
 		return tabPos; // give up on error here
@@ -265,8 +265,8 @@ TabAbsoluteElements.prototype.build = function (plugin,
 				var pitches = absChild.abcelem.pitches;
 				var graceNotes = absChild.abcelem.gracenotes;
 				abs.type = 'tabNumber';
-				// to number conversion 
-				tabPos = convertToNumber(plugin, pitches, graceNotes);
+				// to number conversion
+				tabPos = convertToNumber(plugin, pitches, graceNotes, absChild.abcelem.decoration);
 				if (tabPos.error) return;
 				if (tabPos.graces) {
 					// add graces to last note in notes

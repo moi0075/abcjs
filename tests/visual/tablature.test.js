@@ -1073,6 +1073,67 @@ describe("Tablature", function () {
 	it("tab-lyrics", function() {
 		doVerticalTest(lyrics, lyricsOutput, violinParams)
 	})
+
+	var standardGuitarParams = [
+		{
+			instrument: 'guitar',
+			label: 'Guitar',
+			tuning: ['E,', 'A,', 'D', 'G', 'B', 'e']
+		}
+	];
+
+	function firstTabNote(visualObj) {
+		var tab = getTabStaff(visualObj[0].lines[0].staff, 0);
+		for (var j = 0; j < tab[0].length; j++) {
+			if (tab[0][j].el_type === 'note') return tab[0][j];
+		}
+		return null;
+	}
+
+	it("s-decoration forces string on standard guitar", function () {
+		var abc = "X:1\nT:Test\nM:4/4\nL:1/4\nK:C\n!s2!e z z z|";
+		var note = firstTabNote(doRender(abc, standardGuitarParams));
+		chai.assert.equal(note.notes[0].num, 5, "!s2!e should be fret 5");
+		chai.assert.equal(note.notes[0].str, 1, "!s2!e should be on visual row 1");
+	});
+
+	it("s-decoration picks different string for same pitch", function () {
+		var abc = "X:1\nT:Test\nM:4/4\nL:1/4\nK:C\n!s3!e z z z|";
+		var note = firstTabNote(doRender(abc, standardGuitarParams));
+		chai.assert.equal(note.notes[0].num, 9, "!s3!e should be fret 9 on the G string");
+		chai.assert.equal(note.notes[0].str, 2, "!s3!e should be on visual row 2");
+	});
+
+	it("s-decoration falls back when fret would be negative", function () {
+		var abc = "X:1\nT:Test\nM:4/4\nL:1/4\nK:C\n!s1!E, z z z|";
+		var note = firstTabNote(doRender(abc, standardGuitarParams));
+		chai.assert.equal(note.notes[0].num, 0, "E, falls back to open low-E string");
+		chai.assert.equal(note.notes[0].str, 5, "E, falls back to visual row 5");
+	});
+
+	it("s-decoration falls back when string number exceeds tuning", function () {
+		var abc = "X:1\nT:Test\nM:4/4\nL:1/4\nK:C\n!s6!e z z z|";
+		var note = firstTabNote(doRender(abc, violinParams));
+		chai.assert.equal(note.notes[0].num, 0, "violin e falls back to open top string");
+		chai.assert.equal(note.notes[0].str, 0, "violin e falls back to visual row 0");
+	});
+
+	it("s-decoration honors custom tuning", function () {
+		var dropDParams = [
+			{ instrument: 'guitar', label: 'Drop D', tuning: ['D,', 'A,', 'D', 'G', 'B', 'e'] }
+		];
+		var abc = "X:1\nT:Test\nM:4/4\nL:1/4\nK:C\n!s6!D, z z z|";
+		var note = firstTabNote(doRender(abc, dropDParams));
+		chai.assert.equal(note.notes[0].num, 0, "drop-D !s6!D, should be open");
+		chai.assert.equal(note.notes[0].str, 5, "drop-D !s6! should be visual row 5");
+	});
+
+	it("no s-decoration leaves default algorithm unchanged", function () {
+		var abc = "X:1\nT:Test\nM:4/4\nL:1/4\nK:C\ne z z z|";
+		var note = firstTabNote(doRender(abc, standardGuitarParams));
+		chai.assert.equal(note.notes[0].num, 0, "bare e picks the open high-E string");
+		chai.assert.equal(note.notes[0].str, 0, "bare e stays on visual row 0");
+	});
 });
 
 function doRender(abc, tabParams, params) {
